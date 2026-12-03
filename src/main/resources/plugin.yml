@@ -117,12 +117,6 @@ permissions:
   jobs.command.archive:
     description: Grants access to the archive command
     default: true
-  jobs.command.admin.archive:
-    description: Grants access to the archive command on other players
-    default: true
-  jobs.command.admin.stats:
-    description: Grants access to the stats command on other players
-    default: true
   jobs.command.join:
     description: Grants access to the join command
     default: true
