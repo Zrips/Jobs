@@ -102,11 +102,13 @@ public class JobsPlayer {
     public JobsPlayer(OfflinePlayer player) {
         this.userName = player.getName() == null ? "Unknown" : player.getName();
         this.playerUUID = player.getUniqueId();
+        pointsData.setOwner(playerUUID);
     }
 
     public JobsPlayer(Player player) {
         this.userName = player.getName() == null ? "Unknown" : player.getName();
         this.playerUUID = player.getUniqueId();
+        pointsData.setOwner(playerUUID);
     }
 
     public JobsPlayer(String userName) {
@@ -565,6 +567,7 @@ public class JobsPlayer {
 
     public void setUniqueId(UUID playerUUID) {
         this.playerUUID = playerUUID;
+        pointsData.setOwner(playerUUID);
     }
 
     public String getDisplayHonorific() {

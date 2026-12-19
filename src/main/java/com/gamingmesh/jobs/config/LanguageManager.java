@@ -441,6 +441,11 @@ public class LanguageManager {
             c.get("command.gqtop.output.topline", "&aTop&e %amount% &aplayers by done quests");
             c.get("command.gqtop.output.list", "&e%number%&a. &e%playerdisplayname% &alvl &e%level% &awith&e %exp% &aexp");
 
+            c.get("command.gptop.help.info", "Shows top players by total points earned.");
+            c.get("command.gptop.help.args", "clear/pageNumber");
+            c.get("command.gptop.output.topline", "&aTop&e %amount% &aplayers by total points");
+            c.get("command.gptop.output.list", "&e%number%&a. &e%playerdisplayname% &awith &e%points% &apoints");
+
             c.get("command.area.help.info", "Modify restricted areas.");
             c.get("command.area.help.args", "add/remove/info/list");
             cmdArgs.put("area", Arrays.asList("add%%remove%%info%%list"));
