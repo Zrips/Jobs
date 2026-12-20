@@ -18,6 +18,8 @@
 
 package com.gamingmesh.jobs.tasks;
 
+import java.util.Collections;
+
 import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.container.CurrencyType;
 import com.gamingmesh.jobs.economy.BufferedEconomy;
@@ -47,8 +49,10 @@ public class BufferedPaymentTask implements Runnable {
 	    } else {
 		economy.depositPlayer(payment.getOfflinePlayer(), money);
 	    }
-	} else if (!economy.withdrawPlayer(payment.getOfflinePlayer(), -money)) {
-	    bufferedEconomy.pay(payment);
+	} else if (money < 0 && !economy.withdrawPlayer(payment.getOfflinePlayer(), -money)) {
+	    // Retry only the money. The points below are given right now, so retrying the whole payment
+	    // would give them again on every batch until the withdraw succeeds.
+	    bufferedEconomy.pay(new BufferedPayment(payment.getOfflinePlayer(), Collections.singletonMap(CurrencyType.MONEY, money)));
 	}
 
 	double points = payment.get(CurrencyType.POINTS);
