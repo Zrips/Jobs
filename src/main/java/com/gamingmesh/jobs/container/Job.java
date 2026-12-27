@@ -101,6 +101,7 @@ public class Job {
 
     private final List<Quest> quests = new ArrayList<>();
     private int maxDailyQuests = 1;
+    private double moneyLimit = 0D;
     private int id = 0;
     private int legacyId = 0;
     private boolean ignoreMaxJobs = false;
@@ -758,6 +759,17 @@ public class Job {
 
     public void setMaxDailyQuests(int maxDailyQuests) {
         this.maxDailyQuests = maxDailyQuests;
+    }
+
+    /**
+     * @return maximum amount of money player can get from this job until the money limit resets, 0 if not limited
+     */
+    public double getMoneyLimit() {
+        return moneyLimit;
+    }
+
+    public void setMoneyLimit(double moneyLimit) {
+        this.moneyLimit = moneyLimit;
     }
 
     public int getId() {

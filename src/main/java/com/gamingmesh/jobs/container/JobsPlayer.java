@@ -38,6 +38,7 @@ import com.gamingmesh.jobs.JobsPermissionInfo;
 import com.gamingmesh.jobs.PermissionManager;
 import com.gamingmesh.jobs.Signs.SignTopType;
 import com.gamingmesh.jobs.api.JobsLevelUpEvent;
+import com.gamingmesh.jobs.config.JLC;
 import com.gamingmesh.jobs.container.blockOwnerShip.BlockTypes;
 import com.gamingmesh.jobs.dao.JobsDAO;
 import com.gamingmesh.jobs.economy.PaymentData;
@@ -269,6 +270,51 @@ public class JobsPlayer {
         return true;
     }
 
+    /**
+     * Reduces the amount to what is left until the limit of specific {@link CurrencyType}.
+     * The amount is returned unchanged when the limit is disabled or already reached.
+     * 
+     * @param type   {@link CurrencyType}
+     * @param amount amount to be paid
+     * @return amount which fits into the limit
+     */
+    public double capToLimit(CurrencyType type, double amount) {
+        if (amount <= 0 || !Jobs.getGCManager().getLimit(type).isEnabled())
+            return amount;
+
+        PaymentData data = getPaymentLimit();
+        int limit = getLimit(type);
+        return data.isReachedLimit(type, limit) ? amount : Math.min(amount, data.getRemaining(type, limit));
+    }
+
+    /**
+     * Checks if player already collected all the money available from the job and informs him about it
+     * 
+     * @param job    {@link Job}
+     * @param amount amount of money to be paid
+     * @return true if positive amount can't be paid because of the job money limit
+     */
+    public boolean isJobMoneyLimitReached(Job job, double amount) {
+        if (amount <= 0 || job.getMoneyLimit() <= 0)
+            return false;
+
+        PaymentData data = getPaymentLimit();
+        if (data.getJobMoney(job.getId()) < job.getMoneyLimit())
+            return false;
+
+        Player player = getPlayer();
+        if (player != null && player.isOnline() && data.isAnnounceTime(Jobs.getGCManager().getLimit(CurrencyType.MONEY).getAnnouncementDelay()))
+            JLC.command_limit_output_reachedjobmoneylimit.sendMessage(player, job);
+
+        return true;
+    }
+
+    public double capToJobMoneyLimit(Job job, double amount) {
+        if (amount <= 0 || job.getMoneyLimit() <= 0)
+            return amount;
+        return Math.min(amount, job.getMoneyLimit() - getPaymentLimit().getJobMoney(job.getId()));
+    }
+
     public double percentOverLimit(CurrencyType type) {
         return getPaymentLimit().percentOverLimit(type, getLimit(type));
     }
@@ -459,8 +505,10 @@ public class JobsPlayer {
     public void resetPaymentLimit() {
         if (paymentLimits == null)
             getPaymentLimit();
-        if (paymentLimits != null)
+        if (paymentLimits != null) {
             paymentLimits.resetLimits();
+            paymentLimits.resetJobMoney();
+        }
         setSaved(false);
     }
 

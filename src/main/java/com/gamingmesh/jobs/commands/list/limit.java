@@ -9,6 +9,8 @@ import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.commands.Cmd;
 import com.gamingmesh.jobs.config.JLC;
 import com.gamingmesh.jobs.container.CurrencyType;
+import com.gamingmesh.jobs.container.Job;
+import com.gamingmesh.jobs.container.JobProgression;
 import com.gamingmesh.jobs.container.JobsPlayer;
 import com.gamingmesh.jobs.economy.PaymentData;
 import com.gamingmesh.jobs.i18n.Language;
@@ -38,6 +40,8 @@ public class limit implements Cmd {
                 break;
             }
         }
+
+        disabled = disabled && Jobs.getJobs().stream().noneMatch(job -> job.getMoneyLimit() > 0);
 
         if (disabled) {
             JLC.command_limit_output_notenabled.sendMessage(sender);
@@ -69,6 +73,18 @@ public class limit implements Cmd {
                         "%current%", new DecimalFormat("##.##").format(limit.getAmount(type)),
                         "%total%", JPlayer.getLimit(type));
             }
+        }
+
+        for (JobProgression prog : JPlayer.getJobProgression()) {
+            Job job = prog.getJob();
+            if (job.getMoneyLimit() <= 0)
+                continue;
+
+            PaymentData limit = JPlayer.getPaymentLimit();
+            JLC.command_limit_output_jobMoneyLimit.sendMessage(sender, job,
+                    "%current%", new DecimalFormat("##.##").format(limit.getJobMoney(job.getId())),
+                    "%total%", new DecimalFormat("##.##").format(job.getMoneyLimit()),
+                    "%time%", CMITimeManager.to24hourShort(limit.getJobMoneyLeftTime(job.getId())));
         }
         return true;
     }
