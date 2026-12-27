@@ -1338,7 +1338,7 @@ public final class Jobs extends JavaPlugin {
                 }
 
                 BufferedPayment limitedPayment = new BufferedPayment(jPlayer.getPlayer(), CurrencyType.generate(income, expAmount, pointAmount));
-                applyLimits(jPlayer, limitedPayment);
+                applyLimits(jPlayer, prog.getJob(), limitedPayment);
                 income = limitedPayment.get(CurrencyType.MONEY);
                 expAmount = limitedPayment.get(CurrencyType.EXP);
                 pointAmount = limitedPayment.get(CurrencyType.POINTS);
@@ -1461,7 +1461,7 @@ public final class Jobs extends JavaPlugin {
 
         payment.set(CurrencyType.EXP, jobsExpGainEvent.getExp());
 
-        applyLimits(jPlayer, payment);
+        applyLimits(jPlayer, job, payment);
 
         if (!payment.containsPayment())
             return;
@@ -1483,13 +1483,21 @@ public final class Jobs extends JavaPlugin {
     /**
      * Reduces the payment to what player can still get and adds it to the collected amounts.
      */
-    private static void applyLimits(JobsPlayer jPlayer, BufferedPayment payment) {
+    private static void applyLimits(JobsPlayer jPlayer, Job job, BufferedPayment payment) {
+        if (jPlayer.isJobMoneyLimitReached(job, payment.get(CurrencyType.MONEY)))
+            stopPayment(payment, CurrencyType.MONEY);
+        else
+            payment.set(CurrencyType.MONEY, jPlayer.capToJobMoneyLimit(job, payment.get(CurrencyType.MONEY)));
+
         for (CurrencyType type : CurrencyType.values()) {
             payment.set(type, jPlayer.capToLimit(type, payment.get(type)));
 
             if (!jPlayer.isUnderLimit(type, payment.get(type)))
                 stopPayment(payment, type);
         }
+
+        if (job.getMoneyLimit() > 0)
+            jPlayer.getPaymentLimit().addJobMoney(job.getId(), payment.get(CurrencyType.MONEY));
     }
 
     private static void stopPayment(BufferedPayment payment, CurrencyType type) {

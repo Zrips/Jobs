@@ -55,6 +55,8 @@ public enum JLC {
     command_limit_output_reachedexplimit2("{gcp}You can check your limit with {gcs}/jobs limit {gcp}command"),
     command_limit_output_reachedpointslimit("{gcw}You have reached point limit in given time!"),
     command_limit_output_reachedpointslimit2("{gcp}You can check your limit with {gcs}/jobs limit {gcp}command"),
+    command_limit_output_reachedjobmoneylimit("{gcw}You have reached money limit for [jobname] job in given time!"),
+    command_limit_output_jobMoneyLimit("{gcp}[jobname] money limit: {gcs}[current]{gcp}/{gcs}[total]{gcp}, resets in {gcs}[time]"),
     command_limit_output_notenabled("{gcp}Money limit is not enabled"),
 
     command_resetexploreregion_help_info("Resets region data of Explorering"),

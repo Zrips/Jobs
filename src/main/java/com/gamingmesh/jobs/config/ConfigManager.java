@@ -1085,6 +1085,7 @@ public class ConfigManager {
                 CMIMessages.consoleMessage("&eLoaded &6" + quests.size() + " &equests for &6" + jobFullName);
             }
             job.setMaxDailyQuests(jobSection.getInt("maxDailyQuests", 1));
+            job.setMoneyLimit(jobSection.getDouble("moneyLimit", 0D));
 
             Integer softIncomeLimit = null;
             Integer softExpLimit = null;

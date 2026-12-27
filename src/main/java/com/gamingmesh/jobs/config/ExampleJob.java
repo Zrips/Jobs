@@ -88,6 +88,11 @@ public class ExampleJob {
         cfg.get(pt + ".softExpLimit", 40);
         cfg.get(pt + ".softPointsLimit", 60);
 
+        cfg.addComment(pt + ".moneyLimit", "[OPTIONAL] Maximum amount of money each player can get from this job until the limit resets.",
+            "Works even if the general money limit is disabled, when both are used player gets paid until he reaches either of them.",
+            "Reset time is taken from Economy.Limit.Money section in generalConfig.yml. Set to 0 to disable. Not used for the None job.");
+        cfg.get(pt + ".moneyLimit", 0);
+
         cfg.addComment(pt + ".leveling-progression-equation", "Equation used for calculating how much experience is needed to go to the next level.",
             "Available parameters:",
             "  numjobs - the number of jobs the player has",

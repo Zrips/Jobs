@@ -1,6 +1,9 @@
 package com.gamingmesh.jobs.economy;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.container.CurrencyLimit;
@@ -11,6 +14,8 @@ public class PaymentData {
     private long lastAnnouced = 0L;
 
     private final java.util.Map<CurrencyType, LimitsData> payments = new HashMap<>();
+
+    private final Map<Integer, LimitsData> jobMoney = new ConcurrentHashMap<>();
 
     private boolean informed = false;
 
@@ -88,16 +93,19 @@ public class PaymentData {
     }
 
     public long getLeftTime(CurrencyType type) {
+        return getLeftTime(payments.get(type));
+    }
 
-        CurrencyLimit limit = Jobs.getGCManager().getLimit(type);
+    private static long getLeftTime(LimitsData data) {
+
+        CurrencyLimit limit = Jobs.getGCManager().getLimit(data.getType());
         if (limit.getResetsAt() != null) {
-            LimitsData data = payments.get(type);
             if (data.getResetsAt() < System.currentTimeMillis())
                 return 0L;
             return data.getResetsAt() - System.currentTimeMillis();
         }
 
-        long left = getTime(type) + (limit.getTimeLimit() * 1000);
+        long left = data.getPaymentsTime() + (limit.getTimeLimit() * 1000);
         return left > System.currentTimeMillis() ? left - System.currentTimeMillis() : 0L;
     }
 
@@ -133,6 +141,36 @@ public class PaymentData {
     public void resetLimits(CurrencyType type) {
         addNewAmount(type, 0D);
         setReseted(type, true);
+    }
+
+    private LimitsData getJobMoneyData(int jobId) {
+        return jobMoney.compute(jobId, (id, data) -> data == null || getLeftTime(data) <= 0 ? new LimitsData(CurrencyType.MONEY, 0D) : data);
+    }
+
+    public Map<Integer, LimitsData> getJobMoney() {
+        return Collections.unmodifiableMap(jobMoney);
+    }
+
+    public double getJobMoney(int jobId) {
+        return getJobMoneyData(jobId).getAmount();
+    }
+
+    public long getJobMoneyLeftTime(int jobId) {
+        return getLeftTime(getJobMoneyData(jobId));
+    }
+
+    public void addJobMoney(int jobId, double amount) {
+        getJobMoneyData(jobId).addAmount(amount);
+    }
+
+    public void setJobMoney(int jobId, double amount, long time) {
+        LimitsData data = new LimitsData(CurrencyType.MONEY, amount);
+        data.setPaymentsTime(time);
+        jobMoney.put(jobId, data);
+    }
+
+    public void resetJobMoney() {
+        jobMoney.clear();
     }
 
     public boolean isReachedLimit(CurrencyType type, int money) {

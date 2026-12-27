@@ -46,6 +46,7 @@ import com.gamingmesh.jobs.container.PlayerInfo;
 import com.gamingmesh.jobs.container.PlayerPoints;
 import com.gamingmesh.jobs.container.TopList;
 import com.gamingmesh.jobs.dao.JobsManager.DataBaseType;
+import com.gamingmesh.jobs.economy.LimitsData;
 import com.gamingmesh.jobs.economy.PaymentData;
 import com.gamingmesh.jobs.stuff.ToggleBarHandling;
 import com.gamingmesh.jobs.stuff.Util;
@@ -257,7 +258,8 @@ public abstract class JobsDAO {
         type("varchar(36)"),
         collected("double"),
         started("bigint"),
-        typeid("int");
+        typeid("int"),
+        jobid("int");
 
         private String ttype;
 
@@ -1447,7 +1449,8 @@ public abstract class JobsDAO {
                     LimitTableFields.typeid.getCollumn() + "`, `" +
                     LimitTableFields.collected.getCollumn() + "`, `" +
                     LimitTableFields.started.getCollumn() + "`, `" +
-                    LimitTableFields.type.getCollumn() + "`) VALUES (?, ?, ?, ?, ?);");
+                    LimitTableFields.type.getCollumn() + "`, `" +
+                    LimitTableFields.jobid.getCollumn() + "`) VALUES (?, ?, ?, ?, ?, ?);");
             conn.setAutoCommit(false);
             for (CurrencyType type : CurrencyType.values()) {
                 if (limit.getAmount(type) == 0D || limit.getLeftTime(type) < 0)
@@ -1458,6 +1461,19 @@ public abstract class JobsDAO {
                 prest.setDouble(3, limit.getAmount(type));
                 prest.setLong(4, limit.getTime(type));
                 prest.setString(5, type.toString());
+                prest.setInt(6, 0);
+                prest.addBatch();
+            }
+            for (Entry<Integer, LimitsData> one : limit.getJobMoney().entrySet()) {
+                if (one.getValue().getAmount() == 0D)
+                    continue;
+
+                prest.setInt(1, jPlayer.getUserId());
+                prest.setInt(2, CurrencyType.MONEY.getId());
+                prest.setDouble(3, one.getValue().getAmount());
+                prest.setLong(4, one.getValue().getPaymentsTime());
+                prest.setString(5, CurrencyType.MONEY.toString());
+                prest.setInt(6, one.getKey());
                 prest.addBatch();
             }
             prest.executeBatch();
@@ -1501,6 +1517,12 @@ public abstract class JobsDAO {
             prest.setInt(1, jPlayer.getUserId());
             res = prest.executeQuery();
             while (res.next()) {
+                int jobId = res.getInt(LimitTableFields.jobid.getCollumn());
+                if (jobId != 0) {
+                    data.setJobMoney(jobId, res.getDouble(LimitTableFields.collected.getCollumn()), res.getLong(LimitTableFields.started.getCollumn()));
+                    continue;
+                }
+
                 String typeName = res.getString(LimitTableFields.type.getCollumn());
                 int typeId = res.getInt(LimitTableFields.typeid.getCollumn());
 
@@ -1530,7 +1552,13 @@ public abstract class JobsDAO {
             while (res.next()) {
                 int id = res.getInt(LimitTableFields.userid.getCollumn());
 
-                PaymentData data = map.getOrDefault(id, new PaymentData());
+                PaymentData data = map.computeIfAbsent(id, k -> new PaymentData());
+
+                int jobId = res.getInt(LimitTableFields.jobid.getCollumn());
+                if (jobId != 0) {
+                    data.setJobMoney(jobId, res.getDouble(LimitTableFields.collected.getCollumn()), res.getLong(LimitTableFields.started.getCollumn()));
+                    continue;
+                }
 
                 String typeName = res.getString(LimitTableFields.type.getCollumn());
                 int typeId = res.getInt(LimitTableFields.typeid.getCollumn());
@@ -1545,7 +1573,6 @@ public abstract class JobsDAO {
                     continue;
 
                 data.addNewAmount(type, res.getDouble(LimitTableFields.collected.getCollumn()), res.getLong(LimitTableFields.started.getCollumn()));
-                map.put(id, data);
             }
         } catch (SQLException e) {
             e.printStackTrace();
