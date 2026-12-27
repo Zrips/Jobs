@@ -269,6 +269,23 @@ public class JobsPlayer {
         return true;
     }
 
+    /**
+     * Reduces the amount to what is left until the limit of specific {@link CurrencyType}.
+     * The amount is returned unchanged when the limit is disabled or already reached.
+     * 
+     * @param type   {@link CurrencyType}
+     * @param amount amount to be paid
+     * @return amount which fits into the limit
+     */
+    public double capToLimit(CurrencyType type, double amount) {
+        if (amount <= 0 || !Jobs.getGCManager().getLimit(type).isEnabled())
+            return amount;
+
+        PaymentData data = getPaymentLimit();
+        int limit = getLimit(type);
+        return data.isReachedLimit(type, limit) ? amount : Math.min(amount, data.getRemaining(type, limit));
+    }
+
     public double percentOverLimit(CurrencyType type) {
         return getPaymentLimit().percentOverLimit(type, getLimit(type));
     }

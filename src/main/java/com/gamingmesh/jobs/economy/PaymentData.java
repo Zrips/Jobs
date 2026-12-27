@@ -109,6 +109,10 @@ public class PaymentData {
         return ((payments.get(type).getAmount() / limit) - 1) * 100;
     }
 
+    public double getRemaining(CurrencyType type, int limit) {
+        return limit - payments.get(type).getAmount();
+    }
+
     public boolean isOverTimeLimit(CurrencyType type) {
         if (getLeftTime(type) > 0) {
             return false;

@@ -72,7 +72,6 @@ import com.gamingmesh.jobs.container.ArchivedJobs;
 import com.gamingmesh.jobs.container.BlockProtection;
 import com.gamingmesh.jobs.container.Boost;
 import com.gamingmesh.jobs.container.Convert;
-import com.gamingmesh.jobs.container.CurrencyLimit;
 import com.gamingmesh.jobs.container.CurrencyType;
 import com.gamingmesh.jobs.container.FastPayment;
 import com.gamingmesh.jobs.container.Job;
@@ -1183,6 +1182,9 @@ public final class Jobs extends JavaPlugin {
                 }
             }
 
+            if (!gConfigManager.useMaxPaymentCurve)
+                income = jPlayer.capToLimit(CurrencyType.MONEY, income);
+
             if (!jPlayer.isUnderLimit(CurrencyType.MONEY, income)) {
                 if (gConfigManager.useMaxPaymentCurve) {
                     double percentOver = jPlayer.percentOverLimit(CurrencyType.MONEY);
@@ -1335,41 +1337,11 @@ public final class Jobs extends JavaPlugin {
                     }
                 }
 
-                if (!jPlayer.isUnderLimit(CurrencyType.MONEY, income)) {
-                    income = 0D;
-
-                    CurrencyLimit cLimit = gConfigManager.getLimit(CurrencyType.MONEY);
-
-                    if (cLimit.getStopWith().contains(CurrencyType.EXP))
-                        expAmount = 0D;
-
-                    if (cLimit.getStopWith().contains(CurrencyType.POINTS))
-                        pointAmount = 0D;
-                }
-
-                if (!jPlayer.isUnderLimit(CurrencyType.EXP, expAmount)) {
-                    expAmount = 0D;
-
-                    CurrencyLimit cLimit = gConfigManager.getLimit(CurrencyType.EXP);
-
-                    if (cLimit.getStopWith().contains(CurrencyType.MONEY))
-                        income = 0D;
-
-                    if (cLimit.getStopWith().contains(CurrencyType.POINTS))
-                        pointAmount = 0D;
-                }
-
-                if (!jPlayer.isUnderLimit(CurrencyType.POINTS, pointAmount)) {
-                    pointAmount = 0D;
-
-                    CurrencyLimit cLimit = gConfigManager.getLimit(CurrencyType.POINTS);
-
-                    if (cLimit.getStopWith().contains(CurrencyType.MONEY))
-                        income = 0D;
-
-                    if (cLimit.getStopWith().contains(CurrencyType.EXP))
-                        expAmount = 0D;
-                }
+                BufferedPayment limitedPayment = new BufferedPayment(jPlayer.getPlayer(), CurrencyType.generate(income, expAmount, pointAmount));
+                applyLimits(jPlayer, limitedPayment);
+                income = limitedPayment.get(CurrencyType.MONEY);
+                expAmount = limitedPayment.get(CurrencyType.EXP);
+                pointAmount = limitedPayment.get(CurrencyType.POINTS);
 
                 if (income == 0D && pointAmount == 0D && expAmount == 0D)
                     continue;
@@ -1470,8 +1442,6 @@ public final class Jobs extends JavaPlugin {
         // Need to clone
         payment = new BufferedPayment(jPlayer.getPlayer(), payment.getPayment());
 
-        double expPayment = payment.get(CurrencyType.EXP);
-
         JobsPrePaymentEvent jobsPrePaymentEvent = new JobsPrePaymentEvent(jPlayer.getPlayer(), job, payment.getPayment(), block, ent, victim, info);
         Bukkit.getServer().getPluginManager().callEvent(jobsPrePaymentEvent);
         // If event is canceled, don't do anything
@@ -1481,7 +1451,7 @@ public final class Jobs extends JavaPlugin {
         payment.set(CurrencyType.MONEY, jobsPrePaymentEvent.getAmount());
         payment.set(CurrencyType.POINTS, jobsPrePaymentEvent.getPoints());
 
-        JobsExpGainEvent jobsExpGainEvent = new JobsExpGainEvent(payment.getOfflinePlayer(), job, expPayment, block, ent, victim, info);
+        JobsExpGainEvent jobsExpGainEvent = new JobsExpGainEvent(payment.getOfflinePlayer(), job, jobsPrePaymentEvent.getExp(), block, ent, victim, info);
         Bukkit.getServer().getPluginManager().callEvent(jobsExpGainEvent);
         // If event is canceled, don't do anything
         if (jobsExpGainEvent.isCancelled())
@@ -1491,15 +1461,9 @@ public final class Jobs extends JavaPlugin {
 
         payment.set(CurrencyType.EXP, jobsExpGainEvent.getExp());
 
-        boolean limited = true;
-        for (CurrencyType one : CurrencyType.values()) {
-            if (jPlayer.isUnderLimit(one, payment.get(one))) {
-                limited = false;
-                break;
-            }
-        }
+        applyLimits(jPlayer, payment);
 
-        if (limited)
+        if (!payment.containsPayment())
             return;
 
         payOut(jPlayer, payment);
@@ -1512,8 +1476,27 @@ public final class Jobs extends JavaPlugin {
         }
 
         prog.setLastMoney(prog.getLastMoney() + payment.get(CurrencyType.MONEY));
-        if (prog.addExperience(expPayment))
+        if (prog.addExperience(payment.get(CurrencyType.EXP)))
             getPlayerManager().performLevelUp(jPlayer, prog.getJob(), oldLevel);
+    }
+
+    /**
+     * Reduces the payment to what player can still get and adds it to the collected amounts.
+     */
+    private static void applyLimits(JobsPlayer jPlayer, BufferedPayment payment) {
+        for (CurrencyType type : CurrencyType.values()) {
+            payment.set(type, jPlayer.capToLimit(type, payment.get(type)));
+
+            if (!jPlayer.isUnderLimit(type, payment.get(type)))
+                stopPayment(payment, type);
+        }
+    }
+
+    private static void stopPayment(BufferedPayment payment, CurrencyType type) {
+        payment.set(type, 0D);
+        for (CurrencyType one : gConfigManager.getLimit(type).getStopWith()) {
+            payment.set(one, 0D);
+        }
     }
 
     private static void payOut(JobsPlayer jPlayer, BufferedPayment payment) {

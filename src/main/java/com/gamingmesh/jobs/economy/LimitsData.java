@@ -83,6 +83,7 @@ public class LimitsData {
             // Only reset for daily limits
             if (limit.getResetsAt() != null) {
                 setAmount(0);
+                this.paymentsTime = System.currentTimeMillis();
                 setReseted(true);
             }
         }
