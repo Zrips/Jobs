@@ -1345,6 +1345,10 @@ public class JobsPlayer {
             long validUntil = Long.parseLong(longS);
             one = one.substring(longS.length() + 1);
 
+            // Saved progress of an ended period, same quest could have been picked again since then
+            if (validUntil < System.currentTimeMillis())
+                continue;
+
             Map<String, QuestProgression> currentProgression = qProgression.get(job.getName());
 
             if (currentProgression == null) {
@@ -1354,7 +1358,7 @@ public class JobsPlayer {
 
             String questName = qname.toLowerCase();
             QuestProgression qp = currentProgression.get(questName);
-            if (qp == null) {
+            if (qp == null || qp.isEnded()) {
                 qp = new QuestProgression(quest);
                 qp.setValidUntil(validUntil);
                 currentProgression.put(questName, qp);
