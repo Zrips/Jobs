@@ -659,8 +659,12 @@ public class Placeholder {
 			if (values.isEmpty())
 				return "";
 
-			Job jo = getJobFromValue(values.get(0));
-			if (jo == null)
+			// Global top placeholders use the first value as the rank, not as a job name
+			boolean requiresJob = placeHolder != JobsPlaceHolders.jtop_name_total_$1
+					&& placeHolder != JobsPlaceHolders.jtop_displayname_total_$1
+					&& placeHolder != JobsPlaceHolders.jtop_level_total_$1;
+			Job jo = requiresJob ? getJobFromValue(values.get(0)) : null;
+			if (requiresJob && jo == null)
 				return "";
 			// Global placeholders by jobname
 			switch (placeHolder) {
