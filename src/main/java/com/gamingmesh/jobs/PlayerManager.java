@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1061,11 +1062,22 @@ public class PlayerManager {
      * Perform reload for all jobs players.
      */
     public void reload() {
-        for (JobsPlayer jPlayer : playersUUID.values()) {
+        boolean includeArchivedStats = Jobs.getGCManager().jobsTopIncludesArchivedStats;
+        for (JobsPlayer jPlayer : playersUUIDCache.values()) {
             for (JobProgression progression : jPlayer.getJobProgression()) {
                 Job job = Jobs.getJob(progression.getJob().getName());
                 if (job != null)
                     progression.setJob(job);
+            }
+            if (includeArchivedStats) {
+                Set<JobProgression> archived = jPlayer.getArchivedJobs().getArchivedJobs();
+                synchronized (archived) {
+                    for (JobProgression progression : archived) {
+                        Job job = Jobs.getJob(progression.getJob().getName());
+                        if (job != null)
+                            progression.refreshArchivedJob(job);
+                    }
+                }
             }
             if (jPlayer.isOnline()) {
                 jPlayer.reloadHonorific();

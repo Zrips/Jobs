@@ -88,6 +88,17 @@ public class JobProgression {
 	}
 
 	/**
+	 * Replaces the job reference after the jobs were reloaded and restores this
+	 * archived progression in the reloaded job's top list.
+	 * 
+	 * @param job - the reloaded job
+	 */
+	public void refreshArchivedJob(Job job) {
+		this.job = job;
+		job.updateTop(jPlayer.getUniqueId(), level, experience);
+	}
+
+	/**
 	 * Get the experience in this job
 	 * 
 	 * @return the experiece in this job
